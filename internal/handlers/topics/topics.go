@@ -139,3 +139,26 @@ func readTopic(w http.ResponseWriter, r *http.Request) (topicInput, bool) {
 	}
 	return topicInput{}, false
 }
+
+func (h TopicHandler) GetByID(w http.ResponseWriter, r *http.Request) {
+    topicID, err := strconv.ParseInt(chi.URLParam(r, "topicID"), 10, 64)
+    if err != nil || topicID <= 0 {
+        api.WriteError(w, http.StatusBadRequest, "Invalid topic ID")
+        return
+    }
+
+    topic, err := dataaccess.FindTopicByID(r.Context(), h.DB.Conn, topicID)
+
+    // topic non existent
+    if errors.Is(err, sql.ErrNoRows) {
+        api.WriteError(w, http.StatusNotFound, "Topic not found")
+        return
+    }
+
+    if err != nil {
+        api.ServerError(w, err)
+        return
+    }
+
+    api.WriteJSON(w, http.StatusOK, topic)
+}

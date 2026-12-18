@@ -29,6 +29,7 @@ func GetRoutes(db *sql.DB, sm *scs.SessionManager) func(r chi.Router) {
 		}
 		r.Get("/topics", topicHandler.List)
 		r.Get("/api/topics", topicHandler.List)
+		r.Get("/api/topics/{topicID}", topicHandler.GetByID)
 		r.Group(func(r chi.Router) {
 			r.Use(authMiddleware.RequireAuthentication)
 			r.Post("/api/topics", topicHandler.Create)

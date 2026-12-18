@@ -71,6 +71,12 @@ async function setup(t, overrides = {}) {
       if (state.delayTopics) await new Promise((resolve) => { state.releaseTopics = resolve })
       return send(200, topics)
     }
+    if (method === 'GET' && /^\/api\/topics\/\d+$/.test(path)) {
+      if (state.topicReady) await state.topicReady
+      const id = Number(path.split('/').pop())
+      const topic = state.topics.find((topic) => topic.id === id)
+      return topic ? send(200, topic) : send(404, { error: 'Topic not found' })
+    }
     if (path.startsWith('/api/topics') && method !== 'GET') {
       if (!state.user) return send(401, { error: 'Not signed in' })
       if (json) assert.deepEqual(Object.keys(json).sort(), ['description', 'title'], 'the client must never send author IDs')
@@ -145,6 +151,54 @@ test('account buttons sit above the full-width topics list on desktop and mobile
   assert.ok(await signInButton.evaluate((button) => button === document.activeElement))
 })
 
+test('visitors can open a topic, reload its details, and return to the list', async (t) => {
+  const second = { ...seedTopic, id: 42, title: 'Live albums', description: 'Which concert recordings do you love?' }
+  const details = Promise.withResolvers()
+  const { page } = await setup(t, { topics: [seedTopic, second], topicReady: details.promise })
+  const firstLink = page.getByRole('link', { name: seedTopic.title })
+  assert.equal(await firstLink.getAttribute('href'), '/topics/1')
+  await page.getByRole('link', { name: second.title }).click()
+  await page.waitForURL(`${baseURL}/topics/42`)
+  await page.getByRole('status').filter({ hasText: 'Loading topic…' }).waitFor()
+  details.resolve()
+  const article = page.getByRole('article', { name: second.title })
+  const heading = article.getByRole('heading', { name: second.title, level: 2 })
+  await heading.waitFor()
+  await article.getByText(second.description, { exact: true }).waitFor()
+  await article.getByText('By bob').waitFor()
+  assert.equal(await article.locator('time').getAttribute('datetime'), '2026-12-01T12:00:00Z')
+  await page.getByRole('heading', { name: 'Posts', exact: true }).waitFor()
+  await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).waitFor()
+  assert.equal(await firstLink.count(), 0)
+
+  second.description = 'Updated after opening the topic.'
+  await page.reload()
+  await heading.waitFor()
+  await article.getByText(second.description, { exact: true }).waitFor()
+  await page.getByRole('link', { name: /Back to topics/ }).click()
+  await page.waitForURL(`${baseURL}/`)
+  await firstLink.waitFor()
+})
+
+test('invalid IDs skip the API and topic errors keep the back link available', async (t) => {
+  const { page, state } = await setup(t)
+  const alert = page.getByRole('alert')
+  for (const id of ['abc', '0', '-1']) {
+    await page.goto(`${baseURL}/topics/${id}`)
+    await alert.filter({ hasText: 'Invalid topic ID' }).waitFor()
+    assert.ok(!state.calls.some((call) => call.path === `/api/topics/${id}`))
+  }
+  await page.goto(`${baseURL}/topics/999`)
+  await alert.filter({ hasText: 'Topic not found' }).waitFor()
+  assert.equal(await page.getByRole('article').count(), 0)
+
+  state.failures.set('GET /api/topics/1', { status: 500, message: 'Could not load topic.' })
+  await page.goto(`${baseURL}/topics/1`)
+  await alert.filter({ hasText: 'Could not load topic.' }).waitFor()
+  await page.getByRole('link', { name: /Back to topics/ }).click()
+  await page.getByRole('link', { name: seedTopic.title }).waitFor()
+})
+
 test('registration, refresh, owned topic CRUD, logout, and login', async (t) => {
   const { page, state } = await setup(t)
   assert.equal(await page.getByRole('button', { name: 'Edit topic' }).count(), 0)
@@ -158,9 +212,9 @@ test('registration, refresh, owned topic CRUD, logout, and login', async (t) => 
   await page.getByRole('button', { name: 'Sign out', exact: true }).waitFor()
   assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), [])
 
-  const startTopic = page.getByRole('button', { name: 'Start a topic' })
-  await startTopic.click()
-  const form = page.getByRole('dialog', { name: 'Start a topic' })
+  const createTopicButton = page.getByRole('button', { name: 'Create a topic' })
+  await createTopicButton.click()
+  const form = page.getByRole('dialog', { name: 'Create a topic' })
   await form.getByLabel('Title', { exact: true }).fill('A new discovery')
   await form.getByLabel('Description', { exact: true }).fill('Tell me about your favourite new artist.')
   await form.getByRole('button', { name: 'Publish topic' }).click()
@@ -168,7 +222,7 @@ test('registration, refresh, owned topic CRUD, logout, and login', async (t) => 
   await card.waitFor()
   assert.equal(await page.getByRole('button', { name: 'Edit topic' }).count(), 1)
   await form.waitFor({ state: 'hidden' })
-  await startTopic.click()
+  await createTopicButton.click()
   assert.equal(await form.getByLabel('Title', { exact: true }).inputValue(), '')
   await form.getByRole('button', { name: 'Cancel' }).click()
   await card.getByRole('button', { name: 'Edit topic' }).click()
@@ -185,7 +239,7 @@ test('registration, refresh, owned topic CRUD, logout, and login', async (t) => 
   assert.equal(state.topics.length, 1)
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
   await page.getByRole('button', { name: 'Sign in', exact: true }).waitFor()
-  assert.equal(await startTopic.count(), 0)
+  assert.equal(await createTopicButton.count(), 0)
   await signIn(page, 'alice', 'wrong')
   await page.getByRole('alert').filter({ hasText: 'Invalid username or password' }).waitFor()
   await page.getByLabel('Password', { exact: true }).fill(password)
@@ -210,7 +264,7 @@ test('permission errors keep the session and draft; expiry clears protected cont
   await page.getByText('Your session has expired. Sign in to continue.', { exact: true }).waitFor()
   await page.getByRole('button', { name: 'Sign in', exact: true }).waitFor()
   assert.equal(await page.getByRole('button', { name: 'Edit topic' }).count(), 0)
-  assert.equal(await page.getByRole('button', { name: 'Start a topic' }).count(), 0)
+  assert.equal(await page.getByRole('button', { name: 'Create a topic' }).count(), 0)
 })
 
 test('session lookup and logout failures can be retried', async (t) => {
@@ -224,7 +278,7 @@ test('session lookup and logout failures can be retried', async (t) => {
   state.failures.set('POST /api/auth/logout', { status: 500, message: 'Sign out unavailable' })
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
   await page.getByRole('alert').filter({ hasText: 'Sign out unavailable' }).waitFor()
-  assert.equal(await page.getByRole('button', { name: 'Start a topic' }).count(), 1)
+  assert.equal(await page.getByRole('button', { name: 'Create a topic' }).count(), 1)
   state.failures.clear()
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
   await page.getByRole('button', { name: 'Sign in', exact: true }).waitFor()
@@ -248,8 +302,8 @@ test('an older topic refresh cannot overwrite a completed create', async (t) => 
   const started = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/topics' && request.method() === 'GET')
   await page.getByRole('button', { name: 'Refresh topics' }).click()
   await started
-  await page.getByRole('button', { name: 'Start a topic' }).click()
-  const form = page.getByRole('dialog', { name: 'Start a topic' })
+  await page.getByRole('button', { name: 'Create a topic' }).click()
+  const form = page.getByRole('dialog', { name: 'Create a topic' })
   await form.getByLabel('Title', { exact: true }).fill('Keep this new topic')
   await form.getByLabel('Description', { exact: true }).fill('A new conversation.')
   await form.getByRole('button', { name: 'Publish topic' }).click()

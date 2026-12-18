@@ -15,8 +15,14 @@ dialog { width: min(26rem, 100% - 2rem); padding: 1.5rem; border: 0; border-radi
 dialog::backdrop { background: #261c3366; }
 .topic-dialog { width: min(38rem, 100% - 2rem); }
 .topic-list { display: grid; gap: 1.1rem; }
-.topic-meta { color: #786b83; font-size: 0.85rem; margin-bottom: 1rem; }
+.topic-link { color: #634080; text-decoration-color: #c8afd9; text-underline-offset: 0.2em; }
+.topic-link:hover { color: #492367; text-decoration-color: currentColor; }
+.topic-link:focus-visible { outline: 3px solid #b497d4; outline-offset: 3px; }
+.back-link { display: inline-block; margin-bottom: 1.25rem; }
+#topic-heading { overflow-wrap: anywhere; }
+.topic-info { color: #786b83; font-size: 0.85rem; margin-bottom: 1rem; overflow-wrap: anywhere; }
 .topic-description { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 0; }
+.posts { margin-top: 2rem; }
 .topic-controls { margin-top: 1.2rem; }
 .topic-controls > p { margin-bottom: 0.75rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }

@@ -1,7 +1,7 @@
 :root {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  color: #30263d;
-  background: #f7f5fa;
+  color: #143718;
+  background: #a4c3a3;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -11,26 +11,26 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
 h1, h2, h3, p { margin-top: 0; }
-h1, h2, h3 { color: #261c33; line-height: 1.2; }
+h1, h2, h3 { color: #000000; line-height: 1.2; }
 h1 { font-size: clamp(2.4rem, 6vw, 3.6rem); letter-spacing: -0.05em; margin-bottom: 0.65rem; }
 h2 { font-size: 1.35rem; margin-bottom: 1.1rem; }
 h3 { font-size: 1.2rem; margin-bottom: 0.6rem; overflow-wrap: anywhere; }
 p { line-height: 1.6; }
 button, input, textarea { font: inherit; }
 button {
-  background: #7040a4;
-  color: white;
-  border: 1px solid #7040a4;
+  background: #ffffff;
+  color: #143718;
+  border: 1px solid #143718;
   border-radius: 0.5rem;
   padding: 0.65rem 1rem;
   cursor: pointer;
   font-weight: 600;
 }
-button:hover:not(:disabled) { background: #593080; border-color: #593080; }
+button:hover:not(:disabled) { background: #143718; border-color: #143718; color: white }
 button:disabled { cursor: wait; opacity: 0.6; }
-button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #b497d4; outline-offset: 3px; }
-button.secondary { background: transparent; color: #634080; border-color: #d9cce6; }
-button.secondary:hover:not(:disabled) { background: #f1eaf8; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #143718; outline-offset: 3px; }
+button.secondary { background: transparent; color: #143718; border-color: #143718; }
+button.secondary:hover:not(:disabled) { background: #143718; color: white }
 button.danger { background: #a92d48; border-color: #a92d48; }
 button.danger:hover:not(:disabled) { background: #86243a; border-color: #86243a; }
 button.danger.secondary { background: transparent; color: #9d2942; border-color: #e8c6ce; }

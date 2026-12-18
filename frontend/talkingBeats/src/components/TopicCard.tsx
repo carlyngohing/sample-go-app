@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { ApiError, errorMessage } from '../api/client'
 import type { Topic, TopicInput } from '../types/topic'
 import { TopicForm } from './TopicForm'
+import { TopicInfo } from './TopicInfo'
 
 type Props = {
   topic: Topic
@@ -15,8 +17,6 @@ export function TopicCard({ topic, canManage, onUpdate, onDelete }: Props) {
   const [confirming, setConfirming] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const dateTime = topic.date_created.replace(' ', 'T') + 'Z'
-  const date = new Date(dateTime)
 
   async function remove() {
     setPending(true)
@@ -34,8 +34,10 @@ export function TopicCard({ topic, canManage, onUpdate, onDelete }: Props) {
 
   return (
     <article className="panel topic-card" aria-labelledby={`topic-${topic.id}`}>
-      <h3 id={`topic-${topic.id}`}>{topic.title}</h3>
-      <p className="topic-meta">By {topic.author} · <time dateTime={dateTime}>{Number.isNaN(date.getTime()) ? topic.date_created : date.toLocaleDateString()}</time></p>
+      <h3 id={`topic-${topic.id}`}>
+        <Link className="topic-link" to={`/topics/${topic.id}`}>{topic.title}</Link>
+      </h3>
+      <TopicInfo topic={topic} />
       {canManage && editing ? (
         <TopicForm initialValue={topic} submitLabel="Save changes" onCancel={() => setEditing(false)}
           onSubmit={async (input) => { await onUpdate(topic.id, input); setEditing(false) }} />

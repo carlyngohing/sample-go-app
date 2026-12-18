@@ -34,7 +34,7 @@ forward `/api` to the Go service.
 - Logout handles the API's empty `204` response and clears account state only
   after success. Failed logout requests can be retried.
 - Public topic lists remain available while signed out. Signed-in users can
-  select Start a topic above the list to open the topic form. Only a topic's
+  select Create a topic above the list to open the topic form. Only a topic's
   author sees edit and delete controls. The server independently enforces
   authentication and ownership.
 - Topic requests contain only `title` and `description`. The API supplies
