@@ -1,13 +1,13 @@
 package users
 
 import (
+    "database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
 
 	"github.com/CVWO/sample-go-app/internal/api"
 	users "github.com/CVWO/sample-go-app/internal/dataaccess"
-	"github.com/CVWO/sample-go-app/internal/database"
 )
 
 const (
@@ -19,19 +19,16 @@ const (
 	ErrEncodeView              = "Failed to retrieve users in %s"
 )
 
-func HandleList(w http.ResponseWriter, r *http.Request) (*api.Response, error) {
-	db, err := database.GetDB()
+func HandleList(w http.ResponseWriter,
+r *http.Request,
+db *sql.DB,) (*api.Response, error) {
+    userList, err := users.List(db)
 
 	if err != nil {
 		return nil, fmt.Errorf(ErrRetrieveDatabase+": %w", ListUsers, err)
 	}
 
-	users, err := users.List(db)
-	if err != nil {
-		return nil, fmt.Errorf(ErrRetrieveUsers+": %w", ListUsers, err)
-	}
-
-	data, err := json.Marshal(users)
+	data, err := json.Marshal(userList)
 	if err != nil {
 		return nil, fmt.Errorf(ErrEncodeView+": %w", ListUsers, err)
 	}

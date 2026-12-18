@@ -1,11 +1,11 @@
-package users
+package dataaccess
 
 import (
-	"github.com/CVWO/sample-go-app/internal/database"
+	"database/sql"
 	"github.com/CVWO/sample-go-app/internal/models"
 )
 
-func List(db *database.Database) ([]models.User, error) {
+func List(db *sql.DB) ([]models.User, error) {
 	users := []models.User{
 		{
 			ID:   1,

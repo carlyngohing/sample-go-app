@@ -1,0 +1,38 @@
+.app-shell { max-width: 1180px; margin: 0 auto; padding: 2rem; }
+.site-header { background: white; border-bottom: 1px solid #e3dcea; }
+.header-content { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.25rem; }
+.site-title { flex-shrink: 0; padding-top: 1rem }
+.site-title h1 { font-size: 2.1rem; margin: 0.1rem 0; }
+/*.site-title p { margin: 0; color: #6a5e75; font-size: 0.9rem; }*/
+.site-title .eyebrow { color: #7040a4; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.auth-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.75rem; }
+.auth-panel > p { margin: 0; overflow-wrap: anywhere; }
+.auth-panel > .error, .auth-panel > .notice { flex-basis: 100%; }
+.section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+.section-heading h2 { margin: 0; font-size: 1.65rem; }
+.panel { background: white; padding: 1.5rem; border: 1px solid #e3dcea; border-radius: 0.85rem; box-shadow: 0 3px 12px #30204005; }
+dialog { width: min(26rem, 100% - 2rem); padding: 1.5rem; border: 0; border-radius: 0.85rem; color: inherit; box-shadow: 0 12px 48px #30204030; }
+dialog::backdrop { background: #261c3366; }
+.topic-dialog { width: min(38rem, 100% - 2rem); }
+.topic-list { display: grid; gap: 1.1rem; }
+.topic-meta { color: #786b83; font-size: 0.85rem; margin-bottom: 1rem; }
+.topic-description { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 0; }
+.topic-controls { margin-top: 1.2rem; }
+.topic-controls > p { margin-bottom: 0.75rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.field-help { color: #75667f; font-size: 0.8rem; line-height: 1.5; margin-top: -0.55rem; margin-bottom: 1rem; }
+.error { color: #9d2942; background: #fff2f5; padding: 0.75rem; border-radius: 0.5rem; margin: 1rem 0; overflow-wrap: anywhere; }
+.notice { color: #4d3970; background: #eee7f8; padding: 0.8rem 1rem; border-radius: 0.5rem; margin-bottom: 1.25rem; }
+.empty-state p { color: #786b83; margin-bottom: 0; }
+@media (max-width: 600px) {
+  .app-shell { padding: 1.25rem 1rem; }
+  .header-content { padding-block: 1rem; gap: 0.5rem; }
+  .site-title h1 { font-size: clamp(1.15rem, 5.5vw, 1.5rem); }
+  .site-title p { display: none; }
+  .auth-panel { gap: 0.4rem; }
+  .auth-panel > p { text-align: right; font-size: 0.875rem; }
+  .auth-panel > button, .section-heading button { font-size: 0.875rem; padding: 0.65rem 0.7rem; }
+  dialog { padding: 1rem; }
+  dialog button { padding-inline: 0.8rem; }
+  .panel { padding: 1.1rem; }
+}
