@@ -13,6 +13,7 @@ const password = '  A long test passphrase 界  '
 const alice = { id: 1, username: 'alice' }
 const bob = { id: 2, username: 'bob' }
 const seedTopic = { id: 1, title: 'Favourite records', description: 'What are you listening to?', author: 'bob', author_id: 2, date_created: '2026-12-01 12:00:00' }
+const seedPost = { id: 17, topic_id: 1, title: 'Live sets', body: 'Which recordings stand out?', author: 'alice', author_id: 1, created_at: '2026-12-08 12:00:00' }
 
 before(async () => {
   server = await createServer({ server: { host: '127.0.0.1', port: 0, strictPort: true, open: false } })
@@ -37,7 +38,7 @@ async function setup(t, overrides = {}) {
   const pageErrors = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
   t.after(() => assert.deepEqual(pageErrors, [], 'the page must not throw uncaught errors'))
-  const state = { user: null, topics: [{ ...seedTopic }], failures: new Map(), calls: [], delayTopics: false, releaseTopics: null, ...overrides }
+  const state = { user: null, topics: [{ ...seedTopic }], posts: [], failures: new Map(), calls: [], delayTopics: false, releaseTopics: null, ...overrides }
 
   // Intercept every API route so tests never read or modify a real forum database.
   await page.route(`${baseURL}/api/**`, async (route) => {
@@ -77,7 +78,33 @@ async function setup(t, overrides = {}) {
       const topic = state.topics.find((topic) => topic.id === id)
       return topic ? send(200, topic) : send(404, { error: 'Topic not found' })
     }
-    if (path.startsWith('/api/topics') && method !== 'GET') {
+    const postList = path.match(/^\/api\/topics\/(\d+)\/posts$/)
+    if (postList) {
+      const topicID = Number(postList[1])
+      if (method === 'GET') return send(200, state.posts.filter((post) => post.topic_id === topicID))
+      if (method === 'POST') {
+        if (!state.user) return send(401, { error: 'Not signed in' })
+        const post = {
+          ...json, id: Math.max(0, ...state.posts.map((post) => post.id)) + 1, topic_id: topicID,
+          author: state.user.username, author_id: state.user.id, created_at: '2026-12-18 10:00:00',
+        }
+        state.posts.unshift(post)
+        return send(201, post)
+      }
+    }
+    const postPath = path.match(/^\/api\/posts\/(\d+)$/)
+    if (postPath) {
+      if (!state.user) return send(401, { error: 'Not signed in' })
+      const post = state.posts.find((post) => post.id === Number(postPath[1]))
+      if (!post) return send(404, { error: 'Post not found' })
+      if (post.author_id !== state.user.id) return send(403, { error: 'You do not own this resource' })
+      if (method === 'PUT') return send(200, Object.assign(post, json))
+      if (method === 'DELETE') {
+        state.posts = state.posts.filter((item) => item.id !== post.id)
+        return send(204)
+      }
+    }
+    if (/^\/api\/topics(\/\d+)?$/.test(path) && method !== 'GET') {
       if (!state.user) return send(401, { error: 'Not signed in' })
       if (json) assert.deepEqual(Object.keys(json).sort(), ['description', 'title'], 'the client must never send author IDs')
       if (path === '/api/topics' && method === 'POST') {
@@ -178,6 +205,102 @@ test('visitors can open a topic, reload its details, and return to the list', as
   await page.getByRole('link', { name: /Back to topics/ }).click()
   await page.waitForURL(`${baseURL}/`)
   await firstLink.waitFor()
+})
+
+test('a member can publish, edit and delete a post in someone else’s topic', async (t) => {
+  const { page, state } = await setup(t, { user: alice, posts: [{ ...seedPost, topic_id: 42 }] })
+  await page.getByRole('link', { name: seedTopic.title }).click()
+  const empty = page.getByText('No posts yet.')
+  await empty.waitFor()
+  await page.getByRole('button', { name: 'Create a post' }).click()
+  const form = page.getByRole('dialog', { name: 'Create a post' })
+  await form.getByLabel('Title').fill('  Weekend picks  ')
+  await form.getByLabel('Body').fill('   ')
+  await form.getByRole('button', { name: 'Publish post' }).click()
+  await form.getByRole('alert').filter({ hasText: 'body' }).waitFor()
+  assert.equal(state.calls.filter((call) => call.method === 'POST').length, 0)
+
+  await form.getByLabel('Body').fill('  Two new albums  ')
+  await form.getByRole('button', { name: 'Publish post' }).click()
+  await form.waitFor({ state: 'hidden' })
+  const card = page.getByRole('article', { name: 'Weekend picks' })
+  await card.getByText('Two new albums').waitFor()
+  await card.getByText('By alice').waitFor()
+  assert.deepEqual(state.calls.find((call) => call.method === 'POST'), {
+    path: '/api/topics/1/posts', method: 'POST', json: { title: 'Weekend picks', body: 'Two new albums' },
+  })
+  await page.reload()
+  await card.getByRole('button', { name: 'Edit post' }).click()
+  assert.equal(await card.getByLabel('Body').inputValue(), 'Two new albums')
+  await card.getByLabel('Title').fill('Updated picks')
+  await card.getByLabel('Body').fill('Three new albums')
+  await card.getByRole('button', { name: 'Save changes' }).click()
+  const edited = page.getByRole('article', { name: 'Updated picks' })
+  await edited.getByText('Three new albums').waitFor()
+  assert.deepEqual(state.calls.find((call) => call.method === 'PUT'), {
+    path: '/api/posts/18', method: 'PUT', json: { title: 'Updated picks', body: 'Three new albums' },
+  })
+  await page.reload()
+  await edited.getByRole('button', { name: 'Delete post' }).click()
+  await edited.getByRole('button', { name: 'Keep post' }).click()
+  assert.ok(!state.calls.some((call) => call.method === 'DELETE'))
+  await edited.getByRole('button', { name: 'Delete post' }).click()
+  await edited.getByRole('button', { name: 'Confirm delete' }).click()
+  await empty.waitFor()
+  assert.deepEqual(state.posts, [{ ...seedPost, topic_id: 42 }])
+  await page.reload()
+  await empty.waitFor()
+})
+
+test('guests can retry loading posts and only the post author gets edit and delete controls', async (t) => {
+  const { page, state } = await setup(t, { posts: [{ ...seedPost }] })
+  state.failures.set('GET /api/topics/1/posts', { status: 503, message: 'Posts unavailable' })
+  await page.getByRole('link', { name: seedTopic.title }).click()
+  await page.getByRole('alert').filter({ hasText: 'Posts unavailable' }).waitFor()
+  state.failures.clear()
+  await page.getByRole('button', { name: 'Retry posts' }).click()
+  const card = page.getByRole('article', { name: seedPost.title })
+  await card.getByText(seedPost.body).waitFor()
+  assert.equal(await card.locator('time').getAttribute('datetime'), '2026-12-08T12:00:00Z')
+  const create = page.getByRole('button', { name: 'Create a post' })
+  assert.equal(await create.count(), 0)
+  assert.equal(await card.getByRole('button').count(), 0)
+  await signIn(page, 'bob')
+  await create.waitFor()
+  assert.equal(await card.getByRole('button').count(), 0, 'owning the topic does not grant post ownership')
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await signIn(page, 'alice')
+  await card.getByRole('button', { name: 'Edit post' }).waitFor()
+  await card.getByRole('button', { name: 'Delete post' }).waitFor()
+  await page.setViewportSize({ width: 320, height: 568 })
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+  await create.click()
+  assert.ok(await page.getByRole('dialog').evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth))
+})
+
+test('failed post writes keep the draft or saved post and a 401 clears protected controls', async (t) => {
+  const { page, state } = await setup(t, { user: alice, posts: [{ ...seedPost }] })
+  await page.getByRole('link', { name: seedTopic.title }).click()
+  const card = page.getByRole('article', { name: seedPost.title })
+  await card.getByRole('button', { name: 'Edit post' }).click()
+  await card.getByLabel('Body').fill('Unsaved text')
+  state.failures.set('PUT /api/posts/17', { status: 403, message: 'Forbidden' })
+  await card.getByRole('button', { name: 'Save changes' }).click()
+  await card.getByRole('alert').filter({ hasText: 'permission' }).waitFor()
+  assert.equal(await card.getByLabel('Body').inputValue(), 'Unsaved text')
+  await card.getByRole('button', { name: 'Cancel' }).click()
+  await card.getByText(seedPost.body).waitFor()
+  state.failures.set('DELETE /api/posts/17', { status: 500, message: 'Delete failed' })
+  await card.getByRole('button', { name: 'Delete post' }).click()
+  await card.getByRole('button', { name: 'Confirm delete' }).click()
+  await card.getByRole('alert').filter({ hasText: 'Delete failed' }).waitFor()
+  state.failures.clear()
+  state.user = null
+  await card.getByRole('button', { name: 'Confirm delete' }).click()
+  await page.getByText('Your session has expired. Sign in to continue.').waitFor()
+  await card.getByText(seedPost.body).waitFor()
+  assert.equal(await card.getByRole('button').count(), 0)
+  assert.equal(await page.getByRole('button', { name: 'Create a post' }).count(), 0)
 })
 
 test('invalid IDs skip the API and topic errors keep the back link available', async (t) => {

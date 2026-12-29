@@ -13,18 +13,20 @@
 .panel { background: white; padding: 1.5rem; border: 1px solid #e3dcea; border-radius: 0.85rem; box-shadow: 0 3px 12px #30204005; }
 dialog { width: min(26rem, 100% - 2rem); padding: 1.5rem; border: 0; border-radius: 0.85rem; color: inherit; box-shadow: 0 12px 48px #30204030; }
 dialog::backdrop { background: #261c3366; }
-.topic-dialog { width: min(38rem, 100% - 2rem); }
-.topic-list { display: grid; gap: 1.1rem; }
+.topic-dialog, .post-dialog { width: min(38rem, 100% - 2rem); }
+.topic-list, .post-list { display: grid; gap: 1.1rem; }
 .topic-link { color: #634080; text-decoration-color: #c8afd9; text-underline-offset: 0.2em; }
 .topic-link:hover { color: #492367; text-decoration-color: currentColor; }
 .topic-link:focus-visible { outline: 3px solid #b497d4; outline-offset: 3px; }
 .back-link { display: inline-block; margin-bottom: 1.25rem; }
 #topic-heading { overflow-wrap: anywhere; }
-.topic-info { color: #786b83; font-size: 0.85rem; margin-bottom: 1rem; overflow-wrap: anywhere; }
-.topic-description { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 0; }
+.topic-info, .post-info { color: #786b83; font-size: 0.85rem; margin-bottom: 1rem; overflow-wrap: anywhere; }
+.topic-description, .post-body { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 0; }
 .posts { margin-top: 2rem; }
-.topic-controls { margin-top: 1.2rem; }
-.topic-controls > p { margin-bottom: 0.75rem; }
+.topic-controls, .post-controls { margin-top: 1.2rem; }
+.topic-controls > p, .post-controls > p { margin-bottom: 0.75rem; }
+.post-controls button.danger:not(.secondary) { color: white; }
+.post-controls button.danger.secondary:hover:not(:disabled) { color: #9d2942; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .field-help { color: #75667f; font-size: 0.8rem; line-height: 1.5; margin-top: -0.55rem; margin-bottom: 1rem; }
 .error { color: #9d2942; background: #fff2f5; padding: 0.75rem; border-radius: 0.5rem; margin: 1rem 0; overflow-wrap: anywhere; }

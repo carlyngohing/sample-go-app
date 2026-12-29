@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { apiRequest, errorMessage } from '../api/client'
+import { useAuthenticatedRequest } from '../auth/auth-context'
+import { PostList } from '../components/PostList'
 import { TopicInfo } from '../components/TopicInfo'
+import type { Post } from '../types/post'
 import type { Topic } from '../types/topic'
 
 export default function TopicPage() {
@@ -20,6 +23,7 @@ export default function TopicPage() {
 }
 
 function TopicDetails({ topicID }: { topicID: string }) {
+  const authenticatedRequest = useAuthenticatedRequest()
   const [topic, setTopic] = useState<Topic | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -53,9 +57,12 @@ function TopicDetails({ topicID }: { topicID: string }) {
         <p className="topic-description">{topic.description}</p>
       </article>
 
-      <section className="posts" aria-labelledby="posts-heading">
-        <h2 id="posts-heading">Posts</h2>
-      </section>
+      <PostList
+        topicID={topic.id}
+        onCreate={(input) => authenticatedRequest<Post>(`/api/topics/${topic.id}/posts`, 'POST', input)}
+        onUpdate={(id, input) => authenticatedRequest<Post>(`/api/posts/${id}`, 'PUT', input)}
+        onDelete={(id) => authenticatedRequest<void>(`/api/posts/${id}`, 'DELETE')}
+      />
     </>
   )
 }

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError, apiRequest, errorMessage } from '../api/client'
-import { useAuth } from '../auth/auth-context'
+import { apiRequest, errorMessage } from '../api/client'
+import { useAuth, useAuthenticatedRequest } from '../auth/auth-context'
 import { TopicCard } from '../components/TopicCard'
 import { TopicForm } from '../components/TopicForm'
 import type { Topic, TopicInput } from '../types/topic'
 
 export default function HomePage() {
   const auth = useAuth()
+  const authenticatedRequest = useAuthenticatedRequest()
   const [topics, setTopics] = useState<Topic[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -42,16 +43,6 @@ export default function HomePage() {
     await loadTopics()
   }
 
-  async function authenticatedRequest<T>(path: string, method: string, json?: TopicInput) {
-    setNotice(null)
-    try {
-      return await apiRequest<T>(path, { method, json })
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) auth.expireSession()
-      throw error
-    }
-  }
-
   function finishMutation(message: string) {
     // An older list request must not overwrite a completed mutation.
     ++revision.current
@@ -61,6 +52,7 @@ export default function HomePage() {
   }
 
   async function createTopic(input: TopicInput) {
+    setNotice(null)
     const created = await authenticatedRequest<Topic>('/api/topics', 'POST', input)
     setTopics((previous) => [...previous.filter((topic) => topic.id !== created.id), created].sort((a, b) => a.id - b.id))
     finishMutation('Topic published.')
@@ -68,12 +60,14 @@ export default function HomePage() {
   }
 
   async function updateTopic(id: number, input: TopicInput) {
+    setNotice(null)
     const updated = await authenticatedRequest<Topic>(`/api/topics/${id}`, 'PUT', input)
     setTopics((previous) => previous.map((topic) => topic.id === id ? updated : topic))
     finishMutation('Topic updated.')
   }
 
   async function deleteTopic(id: number) {
+    setNotice(null)
     await authenticatedRequest<void>(`/api/topics/${id}`, 'DELETE')
     setTopics((previous) => previous.filter((topic) => topic.id !== id))
     finishMutation('Topic deleted.')

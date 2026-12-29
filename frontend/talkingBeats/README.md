@@ -23,7 +23,7 @@ Open the URL printed by Vite. Requests use relative `/api` URLs; the existing
 Vite proxy forwards them to `http://localhost:8000`. A production host must also
 forward `/api` to the Go service.
 
-## Account and topic flows
+## Accounts, topics and posts
 
 - The app checks `/api/auth/me` on startup and restores an existing session.
   Signed-out visitors can open the Sign in and Register forms from the top right
@@ -39,8 +39,12 @@ forward `/api` to the Go service.
   authentication and ownership.
 - Topic requests contain only `title` and `description`. The API supplies
   `author_id` and the author's username as `author` in topic responses.
+- Open a topic title to read its posts, newest first. Signed-in users can
+  select **Create a post**, enter a title and body, and select **Publish post**.
+  Authors can edit their own posts inline or confirm deletion. Deleting a post
+  also removes its comments.
 - A protected request returning `401` clears the session and asks the user to sign
-  in. A `403` keeps the session and displays a permission error. Failed topic
+  in. A `403` keeps the session and displays a permission error. Failed
   saves preserve the form values while the form remains available.
 - Delete asks for confirmation because deleting a topic also removes its posts
   and comments. Lists update after successful writes without a page reload.
@@ -58,7 +62,7 @@ npm run test:browser
 empty responses, and error handling. Browser tests start a temporary Vite server
 and intercept every `/api` request with isolated fixtures; they do not access the
 real forum database or require the Go server to be running. They cover account
-flows, reload persistence, topic writes, ownership controls, error retries,
+flows, reload persistence, topic and post writes, ownership controls, error retries,
 expired sessions, stale list responses, account switching, and mobile layout.
 
 Browser tests use Playwright Chromium when installed, otherwise Google Chrome.
